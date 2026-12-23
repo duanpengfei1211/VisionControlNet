@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37906.3
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VisionControlNet", "VisionControlNet.csproj", "{48158E77-48EB-4392-91DB-297B0E89DEE5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VisionProControlDLL", "..\VisionProControl\VisionProControlDLL.csproj", "{68B5B053-1C7E-40AC-81D0-3D3BC41A92E7}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{48158E77-48EB-4392-91DB-297B0E89DEE5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{48158E77-48EB-4392-91DB-297B0E89DEE5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{48158E77-48EB-4392-91DB-297B0E89DEE5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{48158E77-48EB-4392-91DB-297B0E89DEE5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{68B5B053-1C7E-40AC-81D0-3D3BC41A92E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{68B5B053-1C7E-40AC-81D0-3D3BC41A92E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{68B5B053-1C7E-40AC-81D0-3D3BC41A92E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{68B5B053-1C7E-40AC-81D0-3D3BC41A92E7}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {7BE9FD77-1CC8-4240-BD94-16231E05A1CE}
+	EndGlobalSection
+EndGlobal
