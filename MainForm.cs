@@ -589,17 +589,17 @@ namespace VisionControlNet
                         try 
                         {
                             ret = await item.RecoverAsync(cancellationToken); 
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            return;
+                        }
 
                         if (ret == MyCamera.MV_OK) 
-                            {
+                        {
                                 GlobalVariables.UpdateDeviceState(item.CameraName, true);
                                 LogHelper.Info($"重连相机成功:{item.CameraName}");
-                        }
+                        } 
                                
                         else if (ret == -100)
                             LogHelper.Warn($"{item.CameraName}正在重连中，跳过");
