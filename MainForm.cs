@@ -576,8 +576,8 @@ namespace VisionControlNet
 
             while (!cancellationToken.IsCancellationRequested)
             {
-                try
-                {
+            try
+            {
                     foreach (var item in GlobalVariables._camera)
                     {
                         int alive = item.CheckAlive();
@@ -589,31 +589,34 @@ namespace VisionControlNet
                         try 
                         {
                             ret = await item.RecoverAsync(cancellationToken); 
-                        }
-                        catch (OperationCanceledException) 
-                        {
-                            return; 
-                        }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
 
                         if (ret == MyCamera.MV_OK) 
-                        {
-                            LogHelper.Info($"重连相机成功:{item.CameraName}");
+                            {
+                                GlobalVariables.UpdateDeviceState(item.CameraName, true);
+                                LogHelper.Info($"重连相机成功:{item.CameraName}");
                         }
-                            
+                               
                         else if (ret == -100)
                             LogHelper.Warn($"{item.CameraName}正在重连中，跳过");
-                        else
+                        else 
                             LogHelper.Error($"重连相机失败:{item.CameraName}, err={ret}");
                     }
 
-                    try 
+              
+                    try
                     {
                         await Task.Delay(2000, cancellationToken);
                     }
-                    catch (OperationCanceledException) 
-                    { 
+                    catch (OperationCanceledException)
+                    {
                         break;
                     }
+
                 }
                 catch (OperationCanceledException) { break; }
                 catch (Exception ex)
@@ -621,9 +624,11 @@ namespace VisionControlNet
                     LogHelper.Error($"设备状态监听线程异常:{ex.Message}");
                     try { await Task.Delay(2000, cancellationToken); } catch { break; }
                 }
+
+
             }
         }
-
+    
         ///// <summary>
         ///// 监听异常报警线程
         ///// </summary>

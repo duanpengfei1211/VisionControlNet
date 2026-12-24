@@ -91,6 +91,7 @@ namespace VisionControlNet.Camera
                 if (State == state) return;
                 State = state;
 
+                // 进入在线状态时重置失败计数与心跳时间
                 if (state == CameraConnState.Online)
                 {
                     LastHeartbeatTime = DateTime.Now;
@@ -108,6 +109,16 @@ namespace VisionControlNet.Camera
             {
                 LastHeartbeatTime = DateTime.Now;
                 ConsecutiveFailures = 0;
+            }
+        }
+
+        /// <summary>增加连续失败计数，达到阈值后由调用方判定断线</summary>
+        protected int IncreaseFailure()
+        {
+            lock (_stateLock)
+            {
+                ConsecutiveFailures++;
+                return ConsecutiveFailures;
             }
         }
 
@@ -175,6 +186,7 @@ namespace VisionControlNet.Camera
             catch { return false; }
         }
 
+        /// <summary>写入相机序列号到ini</summary>
         public virtual bool WriteSN(string serialNumber)
         {
             try
@@ -192,6 +204,7 @@ namespace VisionControlNet.Camera
         /// <summary>注册单次取图事件（单消费者模式，重复注册覆盖前一个）</summary>
         public virtual void RegisteredHImage(Action<CameraFrameEventArgs> vEvent)
         {
+          
             lock (_eventLock)
             {
                 FrameArrived = null;

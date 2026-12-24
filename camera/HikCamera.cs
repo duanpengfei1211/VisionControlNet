@@ -91,18 +91,31 @@ namespace VisionControlNet
         private float _gain = -1f;
         private bool _hasParamCache;
 
+        // 单拍同步等待
         private ManualResetEventSlim _singleFrameEvent;
         private CameraFrameEventArgs _singleFrame;
         private int _singleFrameResult = -999;
 
+        /// <summary>图像宽度</summary>
         public int ImageWidth { get; private set; }
+        /// <summary>图像高度</summary>
         public int ImageHeight { get; private set; }
+        /// <summary>当前像素格式</summary>
         public uint CameraPixelFormat { get; private set; }
+
+        /// <summary>设备是否已打开</summary>
         public bool IsOpened => Volatile.Read(ref _isOpened) != 0;
+        /// <summary>是否正在取流</summary>
         public bool IsGrabbing => Volatile.Read(ref _isGrabbing) != 0;
+        /// <summary>累计丢帧数量</summary>
         public long DroppedFrameCount => Interlocked.Read(ref _droppedFrameCount);
+        /// <summary>是否处于实时模式</summary>
         public override bool IsLive => Volatile.Read(ref _liveMode) != 0;
 
+        /// <summary>构造函数</summary>
+        /// <param name="cameraIndex">相机序号</param>
+        /// <param name="cameraName">相机名称</param>
+        /// <param name="queueCapacity">帧队列容量</param>
         public HikCamera(int cameraIndex, string cameraName, int queueCapacity = DefaultQueueCapacity)
         {
             if (queueCapacity < 1) queueCapacity = 1;
@@ -120,6 +133,7 @@ namespace VisionControlNet
                 MyCamera.MV_GIGE_DEVICE | MyCamera.MV_USB_DEVICE, ref deviceList);
         }
 
+        /// <summary>连接相机：Open + StartGrab，成功后处于软触发模式</summary>
         public override int Connect(bool isColor = false)
         {
             _isColor = isColor;
@@ -151,6 +165,7 @@ namespace VisionControlNet
             return MyCamera.MV_OK;
         }
 
+        /// <summary>打开相机：枚举→创建句柄→打开→配置参数→注册回调→启动消费线程</summary>
         public override int Open(bool isColor = false)
         {
             lock (_lifecycleLock)
@@ -172,6 +187,7 @@ namespace VisionControlNet
                     if (ret != MyCamera.MV_OK) return ret;
                     if (deviceList.nDeviceNum < 1) return -12;
 
+                    // 按序列号匹配目标设备
                     MyCamera.MV_CC_DEVICE_INFO? target = null;
                     string wantedSn = SerialNumber.Trim();
                     for (int i = 0; i < deviceList.nDeviceNum; i++)
@@ -183,20 +199,24 @@ namespace VisionControlNet
                     }
                     if (!target.HasValue) return -13;
 
+                    // 创建设备句柄
                     currentCamera = new MyCamera();
                     var deviceInfo = target.Value;
                     ret = currentCamera.MV_CC_CreateDevice_NET(ref deviceInfo);
                     if (ret != MyCamera.MV_OK) return ret;
 
+                    // 打开设备
                     ret = currentCamera.MV_CC_OpenDevice_NET();
                     if (ret != MyCamera.MV_OK)
                     {
+                        LogHelper.Error($"相机[{CameraName}] OpenDevice失败, err={ret}", module: LogHelper.LogModule.Camera);
                         currentCamera.MV_CC_DestroyDevice_NET();
                         return ret;
                     }
 
                     uint layer = target.Value.nTLayerType;
 
+                    // GigE / GigE虚拟相机：配置网络参数
                     if ((layer & MyCamera.MV_GIGE_DEVICE) != 0)
                     {
                         int packetSize = currentCamera.MV_CC_GetOptimalPacketSize_NET();
@@ -207,7 +227,7 @@ namespace VisionControlNet
                         }
                         currentCamera.MV_CC_SetIntValue_NET(
                             "GevHeartbeatTimeout", GigEHeartbeatTimeoutMs);
-                    }
+                        }
 
                     ret = currentCamera.MV_CC_SetEnumValue_NET(
                         "AcquisitionMode",
@@ -224,12 +244,23 @@ namespace VisionControlNet
                         (uint)MyCamera.MV_CAM_TRIGGER_SOURCE.MV_TRIGGER_SOURCE_SOFTWARE);
                     if (ret != MyCamera.MV_OK) { SafeCloseAndDestroy(currentCamera); return ret; }
 
+                    // 配置触发模式：开启触发
+                    ret = currentCamera.MV_CC_SetEnumValue_NET("TriggerMode", (uint)MyCamera.MV_CAM_TRIGGER_MODE.MV_TRIGGER_MODE_ON);
+                    if (ret != MyCamera.MV_OK) { SafeCloseAndDestroy(currentCamera); LogHelper.Error($"相机[{CameraName}] 设置TriggerMode失败, err={ret}", module: LogHelper.LogModule.Camera); return ret; }
+
+                    // 配置触发源：软件触发
+                    ret = currentCamera.MV_CC_SetEnumValue_NET("TriggerSource", (uint)MyCamera.MV_CAM_TRIGGER_SOURCE.MV_TRIGGER_SOURCE_SOFTWARE);
+                    if (ret != MyCamera.MV_OK) { SafeCloseAndDestroy(currentCamera); LogHelper.Error($"相机[{CameraName}] 设置TriggerSource失败, err={ret}", module: LogHelper.LogModule.Camera); return ret; }
+
+                    // 设置像素格式
                     uint targetPixel = isColor ? Rgb8PackedPixelType : Mono8PixelType;
                     ret = currentCamera.MV_CC_SetEnumValue_NET("PixelFormat", targetPixel);
                     if (ret != MyCamera.MV_OK) { SafeCloseAndDestroy(currentCamera); return ret; }
 
+                    // 读取图像宽高信息
                     ReadImageInfo(currentCamera);
 
+                    // 注册图像回调（持有委托防止GC回收）
                     var callback = new MyCamera.cbOutputExdelegate(OnImageCallback);
                     ret = currentCamera.MV_CC_RegisterImageCallBackEx_NET(callback, IntPtr.Zero);
                     if (ret != MyCamera.MV_OK) { SafeCloseAndDestroy(currentCamera); return ret; }
@@ -284,6 +315,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>从设备信息中提取序列号</summary>
         private static string GetSerialNumber(MyCamera.MV_CC_DEVICE_INFO device)
         {
             if (device.nTLayerType == MyCamera.MV_GIGE_DEVICE)
@@ -301,6 +333,7 @@ namespace VisionControlNet
             return string.Empty;
         }
 
+        /// <summary>读取图像宽高与像素格式</summary>
         private void ReadImageInfo(MyCamera camera)
         {
             var width = new MyCamera.MVCC_INTVALUE();
@@ -325,15 +358,17 @@ namespace VisionControlNet
                 if (!IsReady()) return -1;
                 if (Volatile.Read(ref _liveMode) != 0) return MyCamera.MV_OK;
 
+                // 先停止当前取流
                 int ret = StopGrabbingInternal(drainTimeoutMs);
                 if (ret != MyCamera.MV_OK) return ret;
 
+                // 清空队列，切换模式
                 ClearFrameQueue();
                 Interlocked.Exchange(ref _awaitingTrigger, 0);
 
                 ret = _camera.MV_CC_SetEnumValue_NET(
                     "AcquisitionMode",
-                    (uint)MyCamera.MV_CAM_ACQUISITION_MODE.MV_ACQ_MODE_CONTINUOUS);
+                      (uint)MyCamera.MV_CAM_ACQUISITION_MODE.MV_ACQ_MODE_CONTINUOUS);
                 if (ret != MyCamera.MV_OK) return ret;
 
                 ret = _camera.MV_CC_SetEnumValue_NET(
@@ -349,10 +384,16 @@ namespace VisionControlNet
                     Interlocked.Exchange(ref _lastFrameTicks, NowMs());
                     Interlocked.Exchange(ref _frameFailCount, 0);
                 }
+                else
+                {
+                    Volatile.Write(ref _liveMode, 0);
+                    LogHelper.Error($"相机[{CameraName}] StartLive：StartGrabbing失败, err={ret}", module: LogHelper.LogModule.Camera);
+                }
                 return ret;
             }
         }
 
+        /// <summary>停止实时采集，切回软触发模式</summary>
         public override int StopLive(int drainTimeoutMs = DefaultDrainTimeoutMs)
         {
             lock (_lifecycleLock)
@@ -390,12 +431,14 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>开始取流（软触发模式下等待触发指令）</summary>
         public override int StartGrab()
         {
             lock (_lifecycleLock)
             {
                 if (!IsReady()) return -1;
                 if (IsGrabbing) return MyCamera.MV_OK;
+
                 int ret = _camera.MV_CC_StartGrabbing_NET();
                 if (ret == MyCamera.MV_OK)
                 {
@@ -403,10 +446,15 @@ namespace VisionControlNet
                     Interlocked.Exchange(ref _lastFrameTicks, NowMs());
                     Interlocked.Exchange(ref _frameFailCount, 0);
                 }
+                else
+                {
+                    LogHelper.Error($"相机[{CameraName}] StartGrab失败, err={ret}", module: LogHelper.LogModule.Camera);
+                }
                 return ret;
             }
         }
 
+        /// <summary>停止取流</summary>
         public override int StopGrab(int drainTimeoutMs = DefaultDrainTimeoutMs)
         {
             lock (_lifecycleLock)
@@ -418,6 +466,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>软件触发一次单拍（加生命周期锁保证并发安全）</summary>
         public override int TriggerSoftware()
         {
             lock (_lifecycleLock)
@@ -494,6 +543,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>内部停止取流+排空回调</summary>
         private int StopGrabbingInternal(int drainTimeoutMs)
         {
             int ret = MyCamera.MV_OK;
@@ -512,6 +562,7 @@ namespace VisionControlNet
 
         private void OnImageCallback(IntPtr pData, ref MyCamera.MV_FRAME_OUT_INFO_EX frameInfo, IntPtr pUser)
         {
+            // 快速退出：关闭或释放中不再处理
             if (Volatile.Read(ref _closeIssued) != 0 || Volatile.Read(ref _disposed) != 0) return;
             Interlocked.Increment(ref _callbackActive);
 
@@ -542,6 +593,7 @@ namespace VisionControlNet
                     return;
                 }
 
+                // 从数组池租借缓冲区，深拷贝图像数据
                 byte[] buffer = ArrayPool<byte>.Shared.Rent(len);
                 try
                 {
@@ -560,6 +612,7 @@ namespace VisionControlNet
                     Interlocked.Exchange(ref _callbackFailCount, 0);
                     Volatile.Write(ref _awaitingTrigger, 0);
                     UpdateHeartbeat();
+                 
                 }
                 catch
                 {
@@ -573,8 +626,9 @@ namespace VisionControlNet
                 {
                     Interlocked.Exchange(ref _callbackFailCount, 0);
                     NotifyLostOnce($"图像回调异常：{ex.Message}");
-                }
             }
+            finally { Interlocked.Decrement(ref _callbackActive); }
+        }
             finally
             {
                 Interlocked.Decrement(ref _callbackActive);
@@ -615,15 +669,17 @@ namespace VisionControlNet
                         ReturnBuffer(frame);
                         Interlocked.Increment(ref _droppedFrameCount);
                         return;
-                    }
                 }
             }
+            catch (ObjectDisposedException) { ReturnBuffer(frame); }
+        }
             catch (ObjectDisposedException)
             {
                 ReturnBuffer(frame);
             }
         }
 
+        /// <summary>启动帧消费线程</summary>
         private void StartConsumeLoop()
         {
             var queue = new BlockingCollection<FrameData>(DefaultQueueCapacity);
@@ -644,6 +700,7 @@ namespace VisionControlNet
 
                             if (Volatile.Read(ref _liveMode) != 0)
                             {
+                                // 实时模式：直接触发事件
                                 OnLiveFrame(args);
                             }
                             else
@@ -660,9 +717,10 @@ namespace VisionControlNet
                                             copy, frame.Length, frame.Width, frame.Height, frame.PixelType);
                                         _singleFrameResult = MyCamera.MV_OK;
                                         wait.Set();
-                                    }
+                                }
                                 }
                                 OnFrameArrived(args);
+                                ReArmSnapshot();   // 关键：Single 模式触发一帧后重新上膛
                             }
                         }
                         catch (Exception ex)
@@ -673,14 +731,15 @@ namespace VisionControlNet
                         finally
                         {
                             ReturnBuffer(frame);
-                        }
                     }
+                }
                 }
                 catch (OperationCanceledException) { }
                 catch (ObjectDisposedException) { }
             }, token);
         }
 
+        /// <summary>停止消费线程</summary>
         private void StopConsumeLoop(int timeoutMs = 1000)
         {
             try
@@ -697,6 +756,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>归还数组池缓冲区</summary>
         private static void ReturnBuffer(FrameData frame)
         {
             if (frame?.Data != null)
@@ -706,6 +766,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>等待所有正在执行的回调退出</summary>
         private bool WaitForCallbacksDrained(int timeoutMs)
         {
             int waited = 0;
@@ -718,6 +779,7 @@ namespace VisionControlNet
             return true;
         }
 
+        /// <summary>清空帧队列</summary>
         private void ClearFrameQueue()
         {
             var queue = _frameQueue;
@@ -725,6 +787,7 @@ namespace VisionControlNet
             while (queue.TryTake(out var frame)) ReturnBuffer(frame);
         }
 
+        /// <summary>重置帧状态（丢帧计数、队列）</summary>
         private void ResetFrameState()
         {
             Interlocked.Exchange(ref _droppedFrameCount, 0);
@@ -1037,11 +1100,17 @@ namespace VisionControlNet
                 {
                     _exposure = exposureTime;
                     _hasParamCache = true;
+                    LogHelper.Info($"相机[{CameraName}] 设置曝光={exposureTime}us", module: LogHelper.LogModule.Camera);
+                }
+                else
+                {
+                    LogHelper.Error($"相机[{CameraName}] 设置曝光失败, val={exposureTime}, err={ret}", module: LogHelper.LogModule.Camera);
                 }
                 return ret;
             }
         }
 
+        /// <summary>设置增益</summary>
         public override int SetGain(float gain)
         {
             lock (_lifecycleLock)
@@ -1056,11 +1125,17 @@ namespace VisionControlNet
                 {
                     _gain = gain;
                     _hasParamCache = true;
+                    LogHelper.Info($"相机[{CameraName}] 设置增益={gain}dB", module: LogHelper.LogModule.Camera);
+                }
+                else
+                {
+                    LogHelper.Error($"相机[{CameraName}] 设置增益失败, val={gain}, err={ret}", module: LogHelper.LogModule.Camera);
                 }
                 return ret;
             }
         }
 
+        /// <summary>设置像素格式</summary>
         public int SetPixelFormat(uint pixelFormat)
         {
             lock (_lifecycleLock)
@@ -1072,6 +1147,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>读取当前曝光时间</summary>
         public override float GetExposureTime()
         {
             lock (_lifecycleLock)
@@ -1083,6 +1159,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>读取当前增益</summary>
         public override float GetGain()
         {
             lock (_lifecycleLock)
@@ -1094,6 +1171,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>保存参数到相机UserSet1</summary>
         public override bool SaveCameraConfig()
         {
             lock (_lifecycleLock)
@@ -1105,6 +1183,7 @@ namespace VisionControlNet
             }
         }
 
+
         #endregion
 
         #region 图像转换
@@ -1115,12 +1194,14 @@ namespace VisionControlNet
                 return new CogImage8Grey(bmp);
         }
 
+        /// <summary>RGB8字节数组转VisionPro彩色图</summary>
         public static CogImage24PlanarColor ToCogImage24PlanarColor(byte[] rgb8, int width, int height)
         {
             using (var bmp = Rgb8ToBitmap(rgb8, width, height, width * height * 3))
                 return new CogImage24PlanarColor(bmp);
         }
 
+        /// <summary>字节数组转Bitmap</summary>
         public static Bitmap ToBitmap(byte[] data, int width, int height, uint pixelType)
         {
             if (pixelType == Mono8PixelType) return Mono8ToBitmap(data, width, height, width * height);
@@ -1128,6 +1209,7 @@ namespace VisionControlNet
             return null;
         }
 
+        /// <summary>Mono8转Bitmap</summary>
         public static Bitmap Mono8ToBitmap(byte[] data, int width, int height, int dataLen)
         {
             var bmp = new Bitmap(width, height, PixelFormat.Format8bppIndexed);
@@ -1148,6 +1230,7 @@ namespace VisionControlNet
             return bmp;
         }
 
+        /// <summary>RGB8转Bitmap（BGR通道互换）</summary>
         private static Bitmap Rgb8ToBitmap(byte[] data, int width, int height, int dataLen)
         {
             var bmp = new Bitmap(width, height, PixelFormat.Format24bppRgb);
@@ -1192,28 +1275,36 @@ namespace VisionControlNet
                 }
 
                 int result = MyCamera.MV_OK;
+
                 try
                 {
                     if (Volatile.Read(ref _isOpened) != 0 && _camera != null)
                     {
+                        // 停止取流
                         if (Volatile.Read(ref _isGrabbing) != 0)
                         {
                             result = _camera.MV_CC_StopGrabbing_NET();
                             Volatile.Write(ref _isGrabbing, 0);
                         }
 
+                        // 等待回调全部退出
                         if (!WaitForCallbacksDrained(drainTimeoutMs))
+                        {
+                            LogHelper.Error($"相机[{CameraName}] 等待图像回调退出超时", null, false, module: LogHelper.LogModule.Camera);
                             result = -20;
+                        }
 
                         try { _camera.MV_CC_RegisterImageCallBackEx_NET(null, IntPtr.Zero); } catch { }
                         try { _camera.MV_CC_RegisterExceptionCallBack_NET(null, IntPtr.Zero); } catch { }  // 注销异常回调
 
+                        // 关闭设备+销毁句柄
                         int closeRet = _camera.MV_CC_CloseDevice_NET();
                         if (result == MyCamera.MV_OK) result = closeRet;
                         int destroyRet = _camera.MV_CC_DestroyDevice_NET();
                         if (result == MyCamera.MV_OK) result = destroyRet;
                     }
 
+                    // 重置状态
                     Volatile.Write(ref _isOpened, 0);
                     Volatile.Write(ref _liveMode, 0);
                     Interlocked.Exchange(ref _awaitingTrigger, 0);
@@ -1242,6 +1333,7 @@ namespace VisionControlNet
                 }
                 catch (Exception ex)
                 {
+                    LogHelper.Error($"相机[{CameraName}] Close异常", ex, false, module: LogHelper.LogModule.Camera);
                     SetState(CameraConnState.Fault);
                     return -99;
                 }
@@ -1260,18 +1352,22 @@ namespace VisionControlNet
 
             try
             {
+                // 关闭旧链路（同步方法放入后台线程执行）
                 await Task.Run(() => Close(), token);
                 token.ThrowIfCancellationRequested();
 
+                // 重新打开设备
                 int openRet = await Task.Run(() => Open(_isColor), token);
                 if (openRet != MyCamera.MV_OK) { SetState(CameraConnState.Fault); return openRet; }
 
+                // 恢复缓存的曝光增益参数
                 if (_hasParamCache)
                 {
                     if (_exposure >= 0) SetExposureTime(_exposure);
                     if (_gain >= 0) SetGain(_gain);
                 }
 
+                // 恢复取流
                 int grabRet = await Task.Run(() => StartGrab(), token);
                 if (grabRet != MyCamera.MV_OK) { SetState(CameraConnState.Fault); return grabRet; }
 
@@ -1286,6 +1382,7 @@ namespace VisionControlNet
             }
             catch (Exception ex)
             {
+                LogHelper.Error($"相机[{CameraName}] 恢复异常", ex, module: LogHelper.LogModule.Camera);
                 SetState(CameraConnState.Fault);
                 return -99;
             }
@@ -1295,6 +1392,7 @@ namespace VisionControlNet
             }
         }
 
+        /// <summary>安全关闭并销毁临时相机句柄（Open失败时清理用）</summary>
         private static void SafeCloseAndDestroy(MyCamera camera)
         {
             try { camera.MV_CC_StopGrabbing_NET(); } catch { }
@@ -1302,6 +1400,7 @@ namespace VisionControlNet
             try { camera.MV_CC_DestroyDevice_NET(); } catch { }
         }
 
+        /// <summary>释放资源</summary>
         public void Dispose()
         {
             try { Close(); } catch { }
@@ -1324,6 +1423,7 @@ namespace VisionControlNet
             GC.SuppressFinalize(this);
         }
 
+        /// <summary>判断设备是否就绪（未释放、未关闭、已打开、句柄有效）</summary>
         private bool IsReady()
         {
             return Volatile.Read(ref _disposed) == 0 &&
@@ -1332,6 +1432,7 @@ namespace VisionControlNet
                    _camera != null;
         }
 
+        /// <summary>帧数据内部结构</summary>
         private sealed class FrameData
         {
             public byte[] Data;
