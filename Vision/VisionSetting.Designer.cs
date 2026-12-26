@@ -255,7 +255,7 @@ namespace VisionControlNet
             this.tabPage2.Controls.Add(this.uiTableLayoutPanel2);
             this.tabPage2.Location = new System.Drawing.Point(0, 40);
             this.tabPage2.Name = "tabPage2";
-            this.tabPage2.Size = new System.Drawing.Size(1252, 904);
+            this.tabPage2.Size = new System.Drawing.Size(200, 60);
             this.tabPage2.TabIndex = 1;
             this.tabPage2.Text = "视觉标定";
             // 
@@ -274,7 +274,7 @@ namespace VisionControlNet
             this.uiTableLayoutPanel2.Name = "uiTableLayoutPanel2";
             this.uiTableLayoutPanel2.RowCount = 1;
             this.uiTableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.uiTableLayoutPanel2.Size = new System.Drawing.Size(1252, 904);
+            this.uiTableLayoutPanel2.Size = new System.Drawing.Size(200, 60);
             this.uiTableLayoutPanel2.TabIndex = 1;
             this.uiTableLayoutPanel2.TagString = null;
             // 
@@ -285,9 +285,9 @@ namespace VisionControlNet
             this.columnHeader6});
             this.LogListView.Dock = System.Windows.Forms.DockStyle.Fill;
             this.LogListView.HideSelection = false;
-            this.LogListView.Location = new System.Drawing.Point(884, 3);
+            this.LogListView.Location = new System.Drawing.Point(143, 3);
             this.LogListView.Name = "LogListView";
-            this.LogListView.Size = new System.Drawing.Size(365, 898);
+            this.LogListView.Size = new System.Drawing.Size(54, 54);
             this.LogListView.TabIndex = 3;
             this.LogListView.UseCompatibleStateImageBehavior = false;
             this.LogListView.View = System.Windows.Forms.View.Details;
@@ -315,7 +315,7 @@ namespace VisionControlNet
             this.uiTableLayoutPanel3.RowCount = 2;
             this.uiTableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 58.12918F));
             this.uiTableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 41.87082F));
-            this.uiTableLayoutPanel3.Size = new System.Drawing.Size(411, 898);
+            this.uiTableLayoutPanel3.Size = new System.Drawing.Size(60, 54);
             this.uiTableLayoutPanel3.TabIndex = 6;
             this.uiTableLayoutPanel3.TagString = null;
             // 
@@ -327,12 +327,12 @@ namespace VisionControlNet
             this.uiGroupBox2.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(30)))), ((int)(((byte)(48)))));
             this.uiGroupBox2.Font = new System.Drawing.Font("宋体", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.uiGroupBox2.ForeColor = System.Drawing.Color.White;
-            this.uiGroupBox2.Location = new System.Drawing.Point(4, 527);
+            this.uiGroupBox2.Location = new System.Drawing.Point(4, 36);
             this.uiGroupBox2.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.uiGroupBox2.MinimumSize = new System.Drawing.Size(1, 1);
             this.uiGroupBox2.Name = "uiGroupBox2";
             this.uiGroupBox2.Padding = new System.Windows.Forms.Padding(0, 32, 0, 0);
-            this.uiGroupBox2.Size = new System.Drawing.Size(403, 366);
+            this.uiGroupBox2.Size = new System.Drawing.Size(52, 13);
             this.uiGroupBox2.TabIndex = 1;
             this.uiGroupBox2.Text = "标定结果数据";
             this.uiGroupBox2.TextAlignment = System.Drawing.ContentAlignment.MiddleLeft;
@@ -484,7 +484,7 @@ namespace VisionControlNet
             this.uiGroupBox1.MinimumSize = new System.Drawing.Size(1, 1);
             this.uiGroupBox1.Name = "uiGroupBox1";
             this.uiGroupBox1.Padding = new System.Windows.Forms.Padding(0, 32, 0, 0);
-            this.uiGroupBox1.Size = new System.Drawing.Size(403, 512);
+            this.uiGroupBox1.Size = new System.Drawing.Size(52, 21);
             this.uiGroupBox1.TabIndex = 0;
             this.uiGroupBox1.Text = "标定参数设置";
             this.uiGroupBox1.TextAlignment = System.Drawing.ContentAlignment.MiddleLeft;
@@ -764,12 +764,12 @@ namespace VisionControlNet
             this.uiTableLayoutPanel4.Controls.Add(this.uiPanel3, 0, 1);
             this.uiTableLayoutPanel4.Controls.Add(this.uiPanel2, 0, 0);
             this.uiTableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.uiTableLayoutPanel4.Location = new System.Drawing.Point(420, 3);
+            this.uiTableLayoutPanel4.Location = new System.Drawing.Point(69, 3);
             this.uiTableLayoutPanel4.Name = "uiTableLayoutPanel4";
             this.uiTableLayoutPanel4.RowCount = 2;
             this.uiTableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.uiTableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.uiTableLayoutPanel4.Size = new System.Drawing.Size(458, 898);
+            this.uiTableLayoutPanel4.Size = new System.Drawing.Size(68, 54);
             this.uiTableLayoutPanel4.TabIndex = 7;
             this.uiTableLayoutPanel4.TagString = null;
             // 
@@ -778,11 +778,11 @@ namespace VisionControlNet
             this.uiPanel3.Dock = System.Windows.Forms.DockStyle.Fill;
             this.uiPanel3.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(30)))), ((int)(((byte)(48)))));
             this.uiPanel3.Font = new System.Drawing.Font("宋体", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.uiPanel3.Location = new System.Drawing.Point(4, 454);
+            this.uiPanel3.Location = new System.Drawing.Point(4, 32);
             this.uiPanel3.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.uiPanel3.MinimumSize = new System.Drawing.Size(1, 1);
             this.uiPanel3.Name = "uiPanel3";
-            this.uiPanel3.Size = new System.Drawing.Size(450, 439);
+            this.uiPanel3.Size = new System.Drawing.Size(60, 17);
             this.uiPanel3.TabIndex = 1;
             this.uiPanel3.Text = null;
             this.uiPanel3.TextAlignment = System.Drawing.ContentAlignment.MiddleCenter;
@@ -796,7 +796,7 @@ namespace VisionControlNet
             this.uiPanel2.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.uiPanel2.MinimumSize = new System.Drawing.Size(1, 1);
             this.uiPanel2.Name = "uiPanel2";
-            this.uiPanel2.Size = new System.Drawing.Size(450, 439);
+            this.uiPanel2.Size = new System.Drawing.Size(60, 17);
             this.uiPanel2.TabIndex = 0;
             this.uiPanel2.Text = null;
             this.uiPanel2.TextAlignment = System.Drawing.ContentAlignment.MiddleCenter;

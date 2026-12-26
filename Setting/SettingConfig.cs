@@ -59,6 +59,7 @@ namespace VisionControlNet.Tool
                 BaseInfo.AddSection("baseType", "基础配置");
                 BaseInfo.AddItem("baseType", "SaveLogDay", "15", "日志保存天数", "日志保存天数");
                 BaseInfo.AddItem("baseType", "LogPath", "D:\\Log", "日志保存路径", "日志保存路径");
+                BaseInfo.AddItem("baseType", "ImagePath", "D:\\Image", "图片保存路径", "图片保存路径");
                 BaseInfo.AddItem("baseType", "isDeleteDayShiftMacheinData", "false", "是否清除白班生产数据", "是否清除当班生产数据");
                 BaseInfo.AddItem("baseType", "isDeleteNightShiftMacheinData", "false", "是否清除夜班生产数据", "是否清除当班生产数据");
                 BaseInfo.AddItem("baseType", "SW_Version","", "软件版本", "软件版本");

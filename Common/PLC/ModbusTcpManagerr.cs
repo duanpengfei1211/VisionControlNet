@@ -1,5 +1,6 @@
 ﻿using Common;
 using ICTCommunication;
+using ICTCommunication.Core;
 using ICTCommunication.ModBus;
 using Sunny.UI;
 using System;
@@ -56,10 +57,12 @@ namespace VisionControlNet.Common.PLC
                 {
                     this.IP = IpAddress;
                     this.Port  = _Port;
-                    modbusTcpNet = new ModbusTcpNet(this.IP, this.Port, 1);
+                    modbusTcpNet = new ModbusTcpNet(this.IP, this.Port);
+                    OperateResult connect =await modbusTcpNet.ConnectServerAsync();
+                    modbusTcpNet.DataFormat =DataFormat.CDAB;
                     modbusTcpNet.AddressStartWithZero = true;
                     modbusTcpNet.IsStringReverse = true;
-                    OperateResult connect = await modbusTcpNet.ConnectServerAsync();
+
                     if (connect.IsSuccess)
                     {
 
@@ -135,7 +138,7 @@ namespace VisionControlNet.Common.PLC
         }
 
         //数据读写
-        public void WritePLCUShort(string Address, ushort value, bool writeLog = true)
+        public override void WritePLCShort(string Address, short value, bool writeLog = true)
         {
             try
             {
@@ -174,7 +177,7 @@ namespace VisionControlNet.Common.PLC
         /// </summary>
         /// <param name="Address">寄存器地址</param>
         /// <param name="value">需要写入寄存器的值</param>
-        public void WritePLCUInt(string Address, uint value, bool writeLog = true)
+        public override void WritePLCInt(string Address, int value, bool writeLog = true)
         {
             try
             {
@@ -214,7 +217,7 @@ namespace VisionControlNet.Common.PLC
         /// </summary>
         /// <param name="Address">寄存器地址</param>
         /// <param name="value">需要写入寄存器的值</param>
-        public void WritePLCFloat(string Address, float value, bool writeLog = true)
+        public override void WritePLCFloat(string Address, float value, bool writeLog = true)
         {
             try
             {
@@ -255,7 +258,7 @@ namespace VisionControlNet.Common.PLC
         /// </summary>
         /// <param name="Address">寄存器地址</param>
         /// <param name="value">需要写入寄存器的值</param>
-        public void WritePLCString(string Address, string value, int length = 30, bool writeLog = true)
+        public override void WritePLCString(string Address, string value, int length = 30, bool writeLog = true)
         {
             try
             {
@@ -291,7 +294,7 @@ namespace VisionControlNet.Common.PLC
             }
         }
 
-        public uint? ReadUInt32(string address, bool writeLog = false)
+        public override uint? ReadUInt32(string address, bool writeLog = false)
         {
             try
             {
@@ -326,7 +329,7 @@ namespace VisionControlNet.Common.PLC
                 return null;
             }
         }
-        public ushort? ReadUInt16(string address, bool writeLog = false)
+        public override ushort? ReadUInt16(string address, bool writeLog = false)
         {
             try
             {
@@ -361,7 +364,7 @@ namespace VisionControlNet.Common.PLC
                 return null;
             }
         }
-        public float? ReadFloat(string address, bool writeLog = false)
+        public override float? ReadFloat(string address, bool writeLog = false)
         {
             try
             {

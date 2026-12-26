@@ -39,7 +39,7 @@ namespace VisionControlNet.Vision
                 if (VisionTool.AlignmentCorrectionToXYR(tool, cogTransform2D, ref result))
                 {
                 }
-                LogHelper.Info($"视觉引导计算完成");
+              
 
             }
         }
@@ -63,7 +63,7 @@ namespace VisionControlNet.Vision
                 {
                    
                 }
-                LogHelper.Info($"OCR复检识别完成");
+                
               
             }
         }

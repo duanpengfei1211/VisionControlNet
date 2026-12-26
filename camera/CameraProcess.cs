@@ -1,4 +1,5 @@
 ﻿using Cognex.VisionPro;
+using Cognex.VisionPro.CalibFix;
 using Common;
 using System;
 using System.Collections.Generic;
@@ -8,6 +9,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using VisionControlNet.Camera;
+using VisionControlNet.Common.PLC;
 using VisionControlNet.Vision;
 using static Common.VisionResult;
 
@@ -30,6 +32,11 @@ namespace VisionControlNet.camera
 
         /// <summary>单次只显示事件。</summary>
         public event Action<ICogImage> SingleDisplayReady;
+
+        /// <summary>
+        /// 最终发送信号事件
+        /// </summary>
+        public event Action<bool,bool> CompleteProcess;
 
         /// <summary>单次采集 OCR 结果队列。</summary>
         public ChannelQueue<VisionResult> ResultUIShow =
@@ -85,8 +92,16 @@ namespace VisionControlNet.camera
                     var handler = ResultReady;
                     if (handler != null)
                     {
+                        //保存图片
+                        Task.Run(() => 
+                        {
+                            ImageTool.SaveOriImage(result.img);
+                        });
+                        //发送处理结果
+                        CompleteProcess?.Invoke(result.Result, false);
                         try { handler(result, 10, 10, 200, 10); }
-                        catch { result?.Dispose(); result = null; }   // 订阅方异常兜底
+                        catch { result?.Dispose(); result = null; }   
+
                     }
                     else
                     {
@@ -97,9 +112,10 @@ namespace VisionControlNet.camera
                 }
                 catch (Exception ex)
                 {
-                    LogHelper.Error($"视觉处理循环异常", ex, module: LogHelper.LogModule.Machine);
+                    LogHelper.Error($"视觉处理循环异常",ex ,module: LogHelper.LogModule.Machine);
                     result?.Dispose();
                     result = null;
+                    CompleteProcess?.Invoke(false,true);
                 }
                 finally
                 {
@@ -280,6 +296,13 @@ namespace VisionControlNet.camera
             imageBuff.ClearAndComplete();
             _liveImageBuff.ClearAndComplete();
             ResultUIShow.ClearAndComplete();
+        }
+
+
+        public void ProcessTrigger() 
+        {
+            camera.RegisteredHImage(AddImg);
+            camera.TriggerSoftware();
         }
 
 

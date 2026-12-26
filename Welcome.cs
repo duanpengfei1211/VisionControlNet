@@ -141,8 +141,7 @@ namespace VisionNet2._0
                         throw new Exception($"读取相机序列号异常：{GlobalVariables._camera[i].CameraName}");
                     }
                 }
-                GlobalVariables._VisionTools.Add(new CameraProcess(GlobalVariables._camera[0], new VisionLeadProcess(VisionConfig.VisionTool, VisionConfig.cogTransform2D)));
-                GlobalVariables._VisionTools.Add(new CameraProcess(GlobalVariables._camera[1], new VisionRecheckProcess(VisionConfig.recheckTool)));
+                GlobalVariables._VisionTools.Add(new CameraProcess(GlobalVariables._camera[0], new VisionRecheckProcess(VisionConfig.recheckTool)));
 
                 this.BeginInvoke(updataProcessBarOk, uiLabel4, uiPanel1, uiProcessBar1, 60, LanguageTool.str);
                 await Task.Delay(300);

@@ -1,6 +1,7 @@
 ﻿
 using Cognex.VisionPro;
 using Common;
+using Model;
 using MvCamCtrl.NET;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -25,9 +26,11 @@ using Vision.Tool;
 using VisionControlNet.camera;
 using VisionControlNet.Camera;
 using VisionControlNet.Common;
+using VisionControlNet.Common.PLC;
 using VisionControlNet.Model;
 using VisionControlNet.Tool;
 using VisionControlNet.Vision;
+using VisionNet2._0.Hive;
 using static Common.EnumHelpTool;
 using IniFile = VisionControlNet.Common.IniFile;
 
@@ -37,14 +40,22 @@ namespace VisionControlNet
     public partial class MainForm : UIForm
     {
 
+        #region 基础变量
         public static MainForm thisForm;
 
         //主流程
         private CancellationTokenSource MainWorkToken;
-        private Task MainTokenTask;
+        private Task MainWoekTask;
         private Task DeleteDataTask;
         private Task DeviceStatusChangeOnTask;
-        #region 基础变量
+        private Task MachineAlarmTask;
+        #endregion
+
+        #region 自定义事件
+        /// <summary>
+        /// 机台报警事件变更
+        /// </summary>
+        public event EventHandler<ErrorDataArgs> AlarmChangeEvent;
         #endregion
 
         ///// <summary>
@@ -84,9 +95,7 @@ namespace VisionControlNet
 
         private async void MainForm_Load(object sender, EventArgs e)
         {
-          
-            ////绑定委托/事件
-            //deleteUpdateLogin += UpdataFormStatus;
+         
             try
             {
                 uiTabControlMenu1.SelectedIndex = 1;
@@ -118,6 +127,8 @@ namespace VisionControlNet
                                 GlobalVariables.UpdateDeviceState(cam.CameraName, state == CameraConnState.Online)));
                     };
                 }
+                MainForm.GetInstance(false).AlarmChangeEvent += AlertWarningForm.GetIntanse().AlarmChange;
+                IOEvent.Start();
                 //开启所有的监听线程
                 InitalizeTask();
                 LogHelper.Info("程序已经开启",null, showUi: true, LogHelper.LogModule.Machine);
@@ -413,6 +424,8 @@ namespace VisionControlNet
                 //删除数据线程
                 DeleteDataTask = Task.Run(() => Task_DeleteData(MainWorkToken.Token), MainWorkToken.Token);
                 DeviceStatusChangeOnTask = Task.Run(() => Task_StatusChange(MainWorkToken.Token), MainWorkToken.Token);
+                MachineAlarmTask = Task.Run(() => Task_MachineAlarm(MainWorkToken.Token), MainWorkToken.Token);
+                MainWoekTask = Task.Run(() => Task_MainWork(MainWorkToken.Token), MainWorkToken.Token);
 
                 LogHelper.Info("软件开启监听线程",null,true);
             }
@@ -431,13 +444,20 @@ namespace VisionControlNet
             try
             {
                 MainWorkToken?.Cancel();
+
                 try
                 {
                     DeleteDataTask?.Wait(1000);
                     DeviceStatusChangeOnTask?.Wait(1000);
+                    MachineAlarmTask?.Wait(1000);
+                    MainWoekTask?.Wait(500);
                 }
                 catch { }
                 MainWorkToken?.Dispose();
+                DeleteDataTask?.Dispose();
+                DeviceStatusChangeOnTask?.Dispose();
+                MachineAlarmTask?.Dispose();
+                MainWoekTask?.Dispose();
                 MainWorkToken = null;
 
 
@@ -493,6 +513,34 @@ namespace VisionControlNet
 
         }
 
+        /// <summary>
+        /// 机台报警事件变更
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="isAlarm"></param>
+        /// <param name="ErrorCode"></param>
+        /// <param name="ErrorStr"></param>
+        /// <param name="ErrorMetail"></param>
+        public void alarmChangeEvent(bool isAlarm,string ErrorCode,string ErrorStr,string ErrorMetail) 
+        {
+            if (InvokeRequired)
+            {
+                this.BeginInvoke(new Action<bool, string, string, string>(alarmChangeEvent), isAlarm, ErrorCode, ErrorStr, ErrorMetail);
+                return;
+            }
+
+            var data = new ErrorDataArgs
+            {
+                isAlarm = isAlarm,
+                AlarmTime = DateTime.Now,
+                AlarmCode = ErrorCode,
+                AlarmStr = ErrorStr,
+                AlarmMetail = ErrorMetail,
+            };
+            //
+            AlarmChangeEvent?.Invoke(this,data);
+        }
+
         #endregion
 
 
@@ -535,8 +583,7 @@ namespace VisionControlNet
                     string[] dirs = Directory.GetDirectories(LogRoot);
                     foreach (var item in dirs)
                     {
-                        if (DateTime.TryParseExact(Path.GetFileName(item),"yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,
-                            out DateTime date) &&date < expireTime)
+                        if (DateTime.TryParseExact(Path.GetFileName(item),"yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out DateTime date) &&date < expireTime)
                         {
                             try
                             {
@@ -595,12 +642,12 @@ namespace VisionControlNet
                             return;
                         }
 
-                        if (ret == MyCamera.MV_OK) 
+                        if (ret == MyCamera.MV_OK)
                         {
-                                GlobalVariables.UpdateDeviceState(item.CameraName, true);
-                                LogHelper.Info($"重连相机成功:{item.CameraName}");
-                        } 
-                               
+                            GlobalVariables.UpdateDeviceState(item.CameraName, true);
+                            LogHelper.Info($"重连相机成功:{item.CameraName}");
+
+                        }     
                         else if (ret == -100)
                             LogHelper.Warn($"{item.CameraName}正在重连中，跳过");
                         else 
@@ -628,7 +675,133 @@ namespace VisionControlNet
 
             }
         }
-    
+
+        /// <summary>
+        /// 主工作线程
+        /// </summary>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+
+        private async Task Task_MainWork(CancellationToken cancellationToken) 
+        {
+            try { await Task.Delay(50, cancellationToken); }
+            catch (OperationCanceledException) { return; }
+
+
+            while (!cancellationToken.IsCancellationRequested) 
+            {
+                try
+                {
+                    uint? CameraResult =  GlobalVariables.basePLC.ReadUInt32(PlcAddress.D200,false);
+                    if (CameraResult.HasValue && CameraResult == 1)
+                    {
+                        LogHelper.Info($"接收PLC发送触发拍照信号{PlcAddress.D200}：{CameraResult}");
+                        GlobalVariables.basePLC.WritePLCInt(PlcAddress.D200, 0, false);
+                        LogHelper.Info($"写回触发拍照信号{PlcAddress.D200}：{0}");
+                        //触发相机拍照
+                        _ = Task.Run(() =>
+                        {
+                            GlobalVariables._VisionTools[0].ProcessTrigger();
+                        });
+                    }
+
+                    uint? MachineResult = GlobalVariables.basePLC.ReadUInt32(PlcAddress.D300, false);
+                    if (MachineResult.HasValue && MachineResult == 1)
+                    {
+                        LogHelper.Info($"接收PLC发送机台初始化信号{PlcAddress.D300}：{MachineResult}");
+                        GlobalVariables.basePLC.WritePLCInt(PlcAddress.D300, 0, false);
+                        LogHelper.Info($"写回机台初始化信号{PlcAddress.D300}：{0}");
+                        ////触发相机拍照
+                        //_ = Task.Run(() =>
+                        //{
+                        //    GlobalVariables._VisionTools[0].ProcessTrigger();
+                        //});
+                    }
+
+                }
+                catch (OperationCanceledException e)
+                {
+                    LogHelper.Error($"执行异常:{e.Message}");
+                    break; 
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.Error($"主线程监听异常:{ex.Message}");
+                    try { await Task.Delay(500, cancellationToken); } catch { break; }
+                }
+
+                try { await Task.Delay(50, cancellationToken); }
+                catch (OperationCanceledException) { return; }
+            }
+        }
+
+
+        private async Task Task_MachineAlarm(CancellationToken cancellationToken) 
+        {
+            try { await Task.Delay(50, cancellationToken); }
+            catch (OperationCanceledException) { return; }
+            ConcurrentDictionary<string, ErrorDataMode> errorDataMap;
+            try
+            {
+               errorDataMap = HiveErrorConfig.GetInstance().errorConfigMap;
+            }
+            catch (Exception ex)
+            {
+
+                LogHelper.Error($"初始化报警数据异常:{ex.Message}");
+                return;
+            }
+       
+            List<string> tempSubErrorDataCodeList = new List<string>();  //当前未报警的报警类型
+            while (!cancellationToken.IsCancellationRequested) 
+            {
+                try
+                {
+
+                    //循环监听PLC报警地址
+                    foreach (var key in errorDataMap.Keys)
+                    {
+                        uint? value = GlobalVariables.basePLC.ReadUInt32(key,false);
+                        //如果报警地址为true，则上传报警数据
+                        if (value.HasValue &&value == 1)
+                        {
+                            //将报警类型加入当前未报警的报警类型中，如果当前已经有了改报警 不重复添加数据，只刷新弹窗
+                            if (!tempSubErrorDataCodeList.Contains(errorDataMap[key].message))
+                            {
+                                tempSubErrorDataCodeList.Add(errorDataMap[key].message);
+                                LogHelper.Error($"收到报警地址:{key},数据：{value}",Color:false);
+                            }
+                            
+                            this.BeginInvoke(new Action<bool, string, string, string>(alarmChangeEvent), true, errorDataMap[key].code, errorDataMap[key].message, errorDataMap[key].Error_detail);
+                            //await Task.Run(() =>
+                            //{
+                            //    //上传机台报警数据
+                            //   MesTool.AddMahcineErrorData(errorConfigMap[key]);
+                            //});
+                        }
+                        //如果报警地址为false，并且当前已报警的报警类型中包含该报警类型，则说明报警已清除
+                        else if (value.HasValue && value == 0 && tempSubErrorDataCodeList.Contains(errorDataMap[key].message))
+                        {
+                            //将报警类型从当前已报警的报警类型中移除
+                            this.BeginInvoke(new Action<bool, string, string, string>(alarmChangeEvent), false, errorDataMap[key].code, errorDataMap[key].message, errorDataMap[key].Error_detail);
+                            tempSubErrorDataCodeList.Remove(errorDataMap[key].message);
+
+                            LogHelper.Error($"报警地址:{key},报警信息:{errorDataMap[key].message},报警已清除");
+                        }
+
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.Error($"监听机台报警线程异常:{ex.Message}");
+
+                }
+                try { await Task.Delay(50, cancellationToken); }
+                catch (OperationCanceledException) { return; }
+
+            }
+        }
+
         ///// <summary>
         ///// 监听异常报警线程
         ///// </summary>

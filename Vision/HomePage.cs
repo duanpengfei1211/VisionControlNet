@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Vision;
 using VisionControlNet.Tool;
+using VisionProControl;
 using VisionProControlDLL;
 
 namespace VisionControlNet.Vision
@@ -150,7 +151,7 @@ namespace VisionControlNet.Vision
             //添加相机显示控件,同步设置显示控件参数
             for (int i = 0; i < num; i++)
             {
-                var control = new VisionProControl();
+                var control = new VisionProControlV3();
                 if (control == null) continue;
 
                 control.Dock = DockStyle.Fill;
@@ -273,26 +274,43 @@ namespace VisionControlNet.Vision
         {
             ScaleControlLocation();
         }
-        /// <summary>
-        /// 显示日志
-        /// </summary>
-        private void ShowLog(object sender, string log)
+
+        /// <summary>日志显示</summary>
+        /// <param name="time">日志时间</param>
+        /// <param name="log">日志内容</param>
+        /// <param name="result">true=红色（原逻辑），false=绿色</param>
+        private void ShowLog(DateTime time, string log, bool result)
         {
+            if (IsDisposed) return;
             if (InvokeRequired)
             {
-                this.BeginInvoke(new Action<object, string>(ShowLog), sender, log);
+                if (!IsHandleCreated) return;
+                BeginInvoke(new Action<DateTime, string, bool>(ShowLog), time, log, result);
                 return;
             }
-            if (LogText.Lines.Length > 50)
+            // 暂停重绘
+            LogText.BeginUpdate();           
+            try
             {
-                LogText.Clear();
+                if (LogText.Items.Count >= 50)
+                    LogText.Items.RemoveAt(0);
+
+                // 第 1 列：时间
+                var item = new ListViewItem(time.ToString("HH:mm:sss:fff"));
+                // 第 2 列：日志内容
+                item.SubItems.Add(log);
+                item.ForeColor = result ? Color.FromArgb(46, 189, 122): Color.FromArgb(229, 83, 75) ;
+                LogText.Items.Add(item);
+                // 自动滚到最后一行
+                if (LogText.Items.Count > 0)
+                    LogText.Items[LogText.Items.Count - 1].EnsureVisible();
             }
-            LogText.AppendText(log + Environment.NewLine);
-            //移动到光标末尾
-            LogText.SelectionStart = LogText.Text.Length;
-            //滚动到光标位置
-            LogText.ScrollToCaret();
+            finally
+            {
+                LogText.EndUpdate();
+            }
         }
+
 
         /// <summary>
         /// 刷新软件相关信息
@@ -338,6 +356,11 @@ namespace VisionControlNet.Vision
         {
             //打开设备运行日志路径             
            // FileTool.OpenFolder(CLongConfigManager.GetFile("SaveConfig").GetItemValue("BaseType", "LogSavePath") + @"\Machine Log");
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            GlobalVariables.basePLC.WritePLCInt("200",1);
         }
     }
 

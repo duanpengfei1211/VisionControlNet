@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using VisionControlNet.Tool;
 
 
 namespace Common
@@ -151,6 +152,81 @@ namespace Common
             }
             catch { }
         }
+
+
+        /// <summary>
+        /// 保存原图到 根目录\yyyy年MM月dd日\原图\名称.png
+        /// 方法内 CopyBase(CopyPixels) 拷贝一份独立副本用于写盘，写完释放副本；不释放入参 iCogImage。
+        /// </summary>
+        public static bool SaveOriImage(ICogImage iCogImage, string imgName = null)
+        {
+           
+            LogHelper.Info($"开始保存图片");
+            GlobalVariables.Stopwatch.Restart();
+            if (iCogImage == null) return false;
+
+            string rootPath = SettingConfig.BaseInfo.GetItemValue("baseType", "ImagePath")?.ToString();
+            if (string.IsNullOrWhiteSpace(rootPath)) return false;
+
+            CogImageFile cogImageFile = null;
+            ICogImage img = null;   // 自己拷贝的副本，归本方法释放
+            bool result = false;
+
+            try
+            {
+                DateTime now = DateTime.Now;
+                string dayDir = Path.Combine(rootPath, now.ToString("yyyy年MM月dd日"));
+                string fileDirPath = Path.Combine(dayDir, "原图");
+                if (!Directory.Exists(fileDirPath))//判断文件夹是否存在
+                {
+                    Directory.CreateDirectory(fileDirPath);//创建文件夹
+                }
+                if (string.IsNullOrWhiteSpace(imgName))
+                {
+                    imgName = now.ToString("HHmmss_fff");
+                }
+
+                string strImageName = Path.Combine(fileDirPath, imgName + ".bmp");
+             
+                // 深拷贝像素：独立副本，与 iCogImage 生命周期无关（CogImage8Grey 拷出来还是 CogImage8Grey）
+                img = iCogImage.CopyBase(CogImageCopyModeConstants.CopyPixels);
+
+                lock (m_Lock)
+                {
+                    cogImageFile = new CogImageFile();
+                    cogImageFile.Open(strImageName, CogImageFileModeConstants.Write); // 写模式新建文件
+                    cogImageFile.Append(img);                                         // 写副本
+                    result = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error($"保存视觉图片异常:{ex.Message}", Color: false);
+                result = false;
+            }
+            finally
+            {
+                // 资源各自独立释放：Close 失败不影响图像释放，cogImageFile 未创建也不影响图像释放
+                if (cogImageFile != null) { try { cogImageFile.Close(); } catch { } }
+                if (img != null) { try { DisposeCogImage(img); } catch { } }
+                GlobalVariables.Stopwatch.Stop();
+                LogHelper.Info($"保存图片完成,耗时:{GlobalVariables.Stopwatch.ElapsedMilliseconds}");
+            }
+         
+            return result;
+        }
+
+        /// <summary>清理文件名非法字符</summary>
+        //private static string SanitizeFileName(string name)
+        //{
+        //    if (string.IsNullOrEmpty(name)) return "";
+        //    char[] invalid = Path.GetInvalidFileNameChars();
+        //    var sb = new StringBuilder(name.Length);
+        //    for (int i = 0; i < name.Length; i++)
+        //        if (Array.IndexOf(invalid, name[i]) < 0) sb.Append(name[i]);
+        //    return sb.ToString().Trim();
+        //}
+
 
 
         public static void DisposeCogImage(object img)

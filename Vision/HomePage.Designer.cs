@@ -29,10 +29,8 @@
         private void InitializeComponent()
         {
             this.TabPanel = new Sunny.UI.UITableLayoutPanel();
-            this.LogText = new Sunny.UI.UIRichTextBox();
             this.PanelContent = new Sunny.UI.UIPanel();
             this.uiTableLayoutPanel1 = new Sunny.UI.UITableLayoutPanel();
-            this.CamereaContent = new Sunny.UI.UITableLayoutPanel();
             this.uiTableLayoutPanel2 = new Sunny.UI.UITableLayoutPanel();
             this.uiPanel2 = new Sunny.UI.UIPanel();
             this.uiPanel1 = new Sunny.UI.UIPanel();
@@ -44,6 +42,10 @@
             this.SW_Version = new Sunny.UI.UILabel();
             this.SW_Path = new Sunny.UI.UILabel();
             this.uiLabel4 = new Sunny.UI.UILabel();
+            this.CamereaContent = new Sunny.UI.UITableLayoutPanel();
+            this.LogText = new System.Windows.Forms.ListView();
+            this.columnHeader1 = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+            this.columnHeader2 = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.TabPanel.SuspendLayout();
             this.PanelContent.SuspendLayout();
             this.uiTableLayoutPanel1.SuspendLayout();
@@ -56,8 +58,8 @@
             // 
             this.TabPanel.ColumnCount = 1;
             this.TabPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.TabPanel.Controls.Add(this.LogText, 0, 1);
             this.TabPanel.Controls.Add(this.PanelContent, 0, 0);
+            this.TabPanel.Controls.Add(this.LogText, 0, 1);
             this.TabPanel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.TabPanel.Location = new System.Drawing.Point(0, 0);
             this.TabPanel.Name = "TabPanel";
@@ -67,26 +69,6 @@
             this.TabPanel.Size = new System.Drawing.Size(1521, 916);
             this.TabPanel.TabIndex = 0;
             this.TabPanel.TagString = null;
-            // 
-            // LogText
-            // 
-            this.LogText.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.LogText.FillColor = System.Drawing.Color.White;
-            this.LogText.FillColor2 = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.LogText.Font = new System.Drawing.Font("微软雅黑", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.LogText.Location = new System.Drawing.Point(4, 921);
-            this.LogText.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
-            this.LogText.MinimumSize = new System.Drawing.Size(1, 1);
-            this.LogText.Name = "LogText";
-            this.LogText.Padding = new System.Windows.Forms.Padding(2);
-            this.LogText.RectColor = System.Drawing.Color.FromArgb(((int)(((byte)(56)))), ((int)(((byte)(65)))), ((int)(((byte)(82)))));
-            this.LogText.ScrollBarStyleInherited = false;
-            this.LogText.ShowText = false;
-            this.LogText.Size = new System.Drawing.Size(1513, 1);
-            this.LogText.Style = Sunny.UI.UIStyle.Custom;
-            this.LogText.StyleCustomMode = true;
-            this.LogText.TabIndex = 5;
-            this.LogText.TextAlignment = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // PanelContent
             // 
@@ -118,21 +100,6 @@
             this.uiTableLayoutPanel1.Size = new System.Drawing.Size(1513, 906);
             this.uiTableLayoutPanel1.TabIndex = 1;
             this.uiTableLayoutPanel1.TagString = null;
-            // 
-            // CamereaContent
-            // 
-            this.CamereaContent.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
-            this.CamereaContent.ColumnCount = 1;
-            this.CamereaContent.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.CamereaContent.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.CamereaContent.ForeColor = System.Drawing.Color.White;
-            this.CamereaContent.Location = new System.Drawing.Point(3, 3);
-            this.CamereaContent.Name = "CamereaContent";
-            this.CamereaContent.RowCount = 1;
-            this.CamereaContent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.CamereaContent.Size = new System.Drawing.Size(1169, 900);
-            this.CamereaContent.TabIndex = 1;
-            this.CamereaContent.TagString = null;
             // 
             // uiTableLayoutPanel2
             // 
@@ -318,6 +285,46 @@
             this.uiLabel4.Text = "软件版本:";
             this.uiLabel4.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
+            // CamereaContent
+            // 
+            this.CamereaContent.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(19)))));
+            this.CamereaContent.ColumnCount = 1;
+            this.CamereaContent.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.CamereaContent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.CamereaContent.ForeColor = System.Drawing.Color.White;
+            this.CamereaContent.Location = new System.Drawing.Point(3, 3);
+            this.CamereaContent.Name = "CamereaContent";
+            this.CamereaContent.RowCount = 1;
+            this.CamereaContent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.CamereaContent.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.CamereaContent.Size = new System.Drawing.Size(1169, 900);
+            this.CamereaContent.TabIndex = 1;
+            this.CamereaContent.TagString = null;
+            // 
+            // LogText
+            // 
+            this.LogText.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
+            this.columnHeader1,
+            this.columnHeader2});
+            this.LogText.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.LogText.HideSelection = false;
+            this.LogText.Location = new System.Drawing.Point(3, 919);
+            this.LogText.Name = "LogText";
+            this.LogText.Size = new System.Drawing.Size(1515, 1);
+            this.LogText.TabIndex = 7;
+            this.LogText.UseCompatibleStateImageBehavior = false;
+            this.LogText.View = System.Windows.Forms.View.Details;
+            // 
+            // columnHeader1
+            // 
+            this.columnHeader1.Text = "Time";
+            this.columnHeader1.Width = 200;
+            // 
+            // columnHeader2
+            // 
+            this.columnHeader2.Text = "Info";
+            this.columnHeader2.Width = 2500;
+            // 
             // HomePage
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
@@ -342,10 +349,8 @@
         #endregion
 
         private Sunny.UI.UITableLayoutPanel TabPanel;
-        private Sunny.UI.UIRichTextBox LogText;
         private Sunny.UI.UIPanel PanelContent;
         private Sunny.UI.UITableLayoutPanel uiTableLayoutPanel1;
-        private Sunny.UI.UITableLayoutPanel CamereaContent;
         private Sunny.UI.UITableLayoutPanel uiTableLayoutPanel2;
         private Sunny.UI.UIPanel uiPanel1;
         private Sunny.UI.UIPanel uiPanel2;
@@ -357,5 +362,9 @@
         private Sunny.UI.UILabel uiLabel1;
         private Sunny.UI.UILabel uiLabel2;
         private Sunny.UI.UILabel SW_Usage;
+        private Sunny.UI.UITableLayoutPanel CamereaContent;
+        private System.Windows.Forms.ListView LogText;
+        private System.Windows.Forms.ColumnHeader columnHeader1;
+        private System.Windows.Forms.ColumnHeader columnHeader2;
     }
 }

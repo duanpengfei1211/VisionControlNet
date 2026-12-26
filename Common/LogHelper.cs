@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Cognex.VisionPro.CalibFix;
+using System;
+using System.Drawing;
 using System.IO;
 using System.Text;
 using VisionControlNet.Tool;
@@ -9,7 +11,7 @@ namespace Common
     {
         private static readonly object FileLock = new object();
 
-        public static event EventHandler<string> LogEvent;
+        public static event Action<DateTime, string,bool> LogEvent;
 
         private const string DefaultLogRoot = "Log";
         /// <summary>
@@ -26,32 +28,32 @@ namespace Common
             return SettingConfig.BaseInfo.GetItemValue("baseType", "LogPath")?.ToString() ;
         }
 
-        public static void Debug(string message,Exception ex = null, bool showUi = false, LogModule module = LogModule.System)
+        public static void Debug(string message,  Exception ex = null,  bool showUi = false, LogModule module = LogModule.System, bool Color = true)
         {
-            Write("DEBUG", module, message, ex, showUi);
+            Write("DEBUG", Color, module, message, ex, showUi);
         }
 
-        public static void Info(string message, Exception ex = null,bool showUi = true, LogModule module = LogModule.Machine)
+        public static void Info(string message, Exception ex = null,bool showUi = true, LogModule module = LogModule.Machine, bool Color = true)
         {
-            Write("INFO", module, message, ex, showUi);
+            Write("INFO", Color, module, message, ex, showUi);
         }
 
-        public static void Warn(string message,Exception ex = null,bool showUi = false,LogModule module = LogModule.Machine)
+        public static void Warn(string message,  Exception ex = null,bool showUi = false,LogModule module = LogModule.Machine ,bool Color = true)
         {
-            Write("WARN", module, message, ex, showUi);
+            Write("WARN", Color, module, message, ex, showUi);
         }
 
-        public static void Error(string message,Exception ex = null, bool showUi = true,LogModule module = LogModule.Machine)
+        public static void Error(string message,  Exception ex = null, bool showUi = true,LogModule module = LogModule.Machine, bool Color = true)
         {
-            Write("ERROR", module, message, ex, showUi);
+            Write("ERROR", Color, module, message, ex, showUi);
         }
 
-        public static void Fatal( string message, Exception ex = null,bool showUi = true,LogModule module = LogModule.Machine)
-        {
-            Write("FATAL", module, message, ex, showUi);
+        public static void Fatal( string message,  Exception ex = null,bool showUi = true,LogModule module = LogModule.Machine, bool Color = true)
+        { 
+            Write("FATAL", Color, module, message, ex, showUi);
         }
 
-        private static void Write(string level,LogModule module,string message,Exception ex,bool showUi)
+        private static void Write(string level, bool Color, LogModule module,string message,Exception ex,bool showUi)
         {
             if (string.IsNullOrEmpty(message) && ex == null)
                 return;
@@ -67,8 +69,11 @@ namespace Common
             if (ex != null)
                 fullMessage += Environment.NewLine + ex;
 
-            if (showUi)
-                RaiseUiEvent(fullMessage);
+            if (showUi) 
+            {
+                RaiseUiEvent(now, fullMessage, Color);
+            }
+                
 
             try
             {
@@ -95,9 +100,9 @@ namespace Common
             }
         }
 
-        private static void RaiseUiEvent(string message)
+        private static void RaiseUiEvent(DateTime time,string message,bool result)
         {
-            EventHandler<string> handler;
+            Action<DateTime, string, bool> handler;
 
             lock (FileLock)
             {
@@ -106,7 +111,7 @@ namespace Common
 
             try
             {
-                handler?.Invoke(null, message);
+                handler?.Invoke(time, message, result);
             }
             catch (Exception uiEx)
             {

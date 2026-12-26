@@ -12,6 +12,7 @@ using System.Windows.Forms;
 using VisionControlNet;
 using VisionControlNet.camera;
 using VisionControlNet.Model;
+using VisionProControl;
 using VisionProControlDLL;
 
 
@@ -25,6 +26,7 @@ namespace Common
 
         public static BasePLC basePLC;
 
+        public static Stopwatch Stopwatch =new Stopwatch();
         /// <summary>
         /// 设备lock
         /// </summary>
@@ -52,7 +54,7 @@ namespace Common
         /// <summary>
         /// 存储机台画面显示控件的集合
         /// </summary>
-        public static ConcurrentDictionary<string, VisionProControl> DirControl = new ConcurrentDictionary<string, VisionProControl>();
+        public static ConcurrentDictionary<string, VisionProControlV3> DirControl = new ConcurrentDictionary<string, VisionProControlV3>();
 
         /// <summary>
         /// 存储机台设别状态控件的集合
