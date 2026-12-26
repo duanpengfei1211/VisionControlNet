@@ -161,8 +161,6 @@ namespace Common
         public static bool SaveOriImage(ICogImage iCogImage, string imgName = null)
         {
            
-            LogHelper.Info($"开始保存图片");
-            GlobalVariables.Stopwatch.Restart();
             if (iCogImage == null) return false;
 
             string rootPath = SettingConfig.BaseInfo.GetItemValue("baseType", "ImagePath")?.ToString();
@@ -209,8 +207,6 @@ namespace Common
                 // 资源各自独立释放：Close 失败不影响图像释放，cogImageFile 未创建也不影响图像释放
                 if (cogImageFile != null) { try { cogImageFile.Close(); } catch { } }
                 if (img != null) { try { DisposeCogImage(img); } catch { } }
-                GlobalVariables.Stopwatch.Stop();
-                LogHelper.Info($"保存图片完成,耗时:{GlobalVariables.Stopwatch.ElapsedMilliseconds}");
             }
          
             return result;

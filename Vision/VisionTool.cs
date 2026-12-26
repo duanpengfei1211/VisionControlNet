@@ -98,7 +98,7 @@ namespace VisionControlNet.Vision
             finally
             {
                 result.Record = tool.CreateLastRunRecord().SubRecords["CogImageConvertTool1.OutputImage"];
-                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY},R：{NowR}");
+                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY},R：{NowR}", Color: result.Result);
             }
             return result.Result;
         }
@@ -144,7 +144,7 @@ namespace VisionControlNet.Vision
             finally
             {
                 result.Record = tool.CreateLastRunRecord().SubRecords["CogImageConvertTool1.OutputImage"];
-                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY}");
+                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY}",Color: result.Result);
             }
             return result.Result;
         }
@@ -217,7 +217,7 @@ namespace VisionControlNet.Vision
             finally 
             {
                 result.Record = tool.CreateLastRunRecord().SubRecords["CogImageConvertTool1.OutputImage"];
-                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY},R：{NowR}");
+                LogHelper.Info($"视觉引导计算完成,发送引导坐标 X：{NowX},Y：{NowY},R：{NowR}",Color: result.Result);
             }
             return result.Result;
 
@@ -268,7 +268,7 @@ namespace VisionControlNet.Vision
             finally 
             {
                 result.Record = tool.CreateLastRunRecord().SubRecords["CogImageConvertTool1.OutputImage"];
-                LogHelper.Info($"OCR复检识别{result.Result},检测数量:{Count},识别二维码:{OCR_Result}",Color: false);
+                LogHelper.Info($"OCR复检识别{result.Result},检测数量:{Count},识别二维码:{OCR_Result}",Color: result.Result);
 
             }
             return result.Result;
